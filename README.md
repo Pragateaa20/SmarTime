@@ -128,6 +128,8 @@ Choose main and / (root), then click Save.
 
 After deployment, click Visit site and test the calendar and search shortcuts.
 
+[🚀 Live Demo]((https://pragateaa20.github.io/SmarTime/))
+
 GitHub Pages setup guide
 
 Author
