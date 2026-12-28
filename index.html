@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmarTime — Academic Class Timetable Planner</title>
+  <meta name="theme-color" content="#0d4a5a" />
+  <meta name="description" content="A personal academic timetable planner with reminders, notes and scheduling tools." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Editorial Masthead -->
+    <header class="top-header">
+      <div class="brand-group">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="42" height="42" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="5" width="40" height="36" rx="4" fill="#705199" />
+            <rect x="5" y="13" width="34" height="25" rx="2" fill="#FCFBF8" />
+            <path d="M13 2.5V8.5M31 2.5V8.5" stroke="#D58396" stroke-width="3" stroke-linecap="square" />
+            <line x1="5" y1="21" x2="39" y2="21" stroke="#DCD9CF" stroke-width="1.25" />
+            <line x1="5" y1="29" x2="39" y2="29" stroke="#DCD9CF" stroke-width="1.25" />
+            <line x1="16.5" y1="13" x2="16.5" y2="38" stroke="#DCD9CF" stroke-width="1.25" />
+            <line x1="27.5" y1="13" x2="27.5" y2="38" stroke="#DCD9CF" stroke-width="1.25" />
+            <rect x="7.5" y="15" width="6.5" height="4" rx="1" fill="#705199" />
+            <rect x="19" y="23" width="6" height="4" rx="1" fill="#D58396" />
+            <rect x="7.5" y="31" width="6.5" height="4" rx="1" fill="#166534" />
+            <circle cx="33" cy="32.5" r="6" fill="#705199" stroke="#FCFBF8" stroke-width="1.75" />
+            <path d="M33 29.8V32.6L35 33.8" stroke="#FCFBF8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-title-row">
+            <h1 class="brand-title">Smartime</h1>
+            <span class="brand-pill">Academic Planner</span>
+          </div>
+          <p class="brand-subtitle">Weekly Class Timetable &amp; Conflict-Free Scheduler</p>
+        </div>
+      </div>
+
+      <!-- Ledger Metrics Strip -->
+      <div class="header-metrics" aria-label="Schedule Summary">
+        <div class="metric-card">
+          <span class="metric-label">Local Time</span>
+          <strong class="metric-value mono" id="liveClock">--:--</strong>
+        </div>
+        <div class="metric-card metric-highlight">
+          <span class="metric-label">Scheduled Classes</span>
+          <strong class="metric-value mono" id="totalClassesCount">0</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Weekly Load</span>
+          <strong class="metric-value mono" id="totalWeeklyHours">0h</strong>
+        </div>
+      </div>
+    </header>
+
+    <nav id="studyNav" aria-label="Academic tools">
+      <button data-view="Search">⌕ &nbsp; Search all <kbd>/</kbd></button>
+      <button data-view="Calendar">Calendar</button>
+      <button data-view="Exams">Exams</button>
+      <button data-view="Assignments">Assignments</button>
+      <button data-view="Attendance">Attendance</button>
+      <button data-view="Shortcuts">Shortcuts <kbd>?</kbd></button>
+    </nav>
+    <div id="studySummary"></div>
+    <dialog id="study" aria-labelledby="studyTitle">
+      <div class="studyRow"><h2 id="studyTitle"></h2><button class="btn btn-secondary" id="studyClose">Close</button></div>
+      <input type="search" id="globalQuery" aria-label="Search all" placeholder="Search classes, notes, exams, assignments and attendance…">
+      <div id="studyBody"></div>
+    </dialog>
+    <dialog id="entry" aria-labelledby="entryTitle">
+      <form id="entryForm">
+        <h2 id="entryTitle"></h2>
+        <label><span id="entryLabel"></span><input id="entryName" required maxlength="90" pattern=".*\S.*" autofocus></label>
+        <label id="dateField">Date<input id="entryDate" type="date" min="1000-01-01" max="9999-12-31" required></label>
+        <label id="timeField">Start time<input id="entryTime" type="time" required></label>
+        <label id="priorityField">Priority<select id="priority"><option>Normal</option><option>High</option><option>Low</option></select></label>
+        <label id="statusField">Status<select id="taskStatus"><option>To do</option><option>In progress</option><option>Completed</option></select></label>
+        <label id="presentField">Classes attended<input type="number" min="0" max="99999" id="presentCount" required></label>
+        <label id="totalField">Total classes held<input type="number" min="0" max="99999" id="totalCount" required></label>
+        <div class="tool-group"><button class="btn btn-primary">Save</button><button type="button" class="btn btn-secondary" id="entryCancel">Cancel</button></div>
+        <small role="alert" id="entryError"></small>
+      </form>
+    </dialog>
+    <section class="quote-files-grid" aria-label="Daily inspiration">
+      <article class="quote-card"><span class="panel-eyebrow">A thought for today</span><p id="dailyQuote" class="daily-quote"></p><span id="quoteAttribution" class="quote-attribution"></span></article>
+    </section>
+
+    <section class="smart-tools-bar" aria-label="Account and accessibility tools">
+      <div class="tool-group">
+        <button type="button" class="btn btn-secondary btn-sm" id="themeToggle">🌙 Dark mode</button>
+        <button class="btn btn-primary btn-sm" id="profileBtn">Profile</button>
+        <label class="tool-inline">View <select id="facultyView"><option value="self">My timetable</option></select></label>
+      </div>
+      <div class="tool-group accessibility-tools">
+        <label class="toggle-control"><input type="checkbox" id="readAloud"><span>Read aloud</span></label>
+        <label class="toggle-control"><input type="checkbox" id="visualAlert"><span>Visual alerts</span></label>
+      </div>
+    </section>
+
+    <!-- Smart Teacher Reminder Strip -->
+    <section class="reminder-bar" aria-label="Smart Teacher Reminders">
+      <div class="reminder-status">
+        <span class="status-dot" id="reminderPulse" aria-hidden="true"></span>
+        <div class="reminder-status-text">
+          <span class="reminder-kicker">Teacher Smart Reminder</span>
+          <p id="nextClassBanner" class="reminder-next">Checking today's schedule...</p>
+        </div>
+      </div>
+
+      <div class="reminder-controls">
+        <label class="toggle-control" title="Enable or pause smart reminders">
+          <input type="checkbox" id="reminderEnabled" checked />
+          <span>Active</span>
+        </label>
+
+        <label class="select-inline">
+          <span class="sr-only">Reminder lead time</span>
+          <select id="reminderLeadTime" aria-label="Reminder lead time">
+            <option value="5">5 min before</option>
+            <option value="10" selected>10 min before</option>
+            <option value="15">15 min before</option>
+            <option value="30">30 min before</option>
+          </select>
+        </label>
+
+        <label class="toggle-control" title="Play gentle chime on reminder">
+          <input type="checkbox" id="reminderSound" checked />
+          <span>Chime</span>
+        </label>
+
+        <button type="button" class="btn btn-ghost btn-sm" id="desktopNotifyBtn" title="Enable browser desktop alerts">
+          Desktop Alerts
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="testReminderBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <span>Test Reminder</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Live Smart Reminder Alert Banner -->
+    <div id="activeReminderAlert" class="active-reminder-alert hidden" role="alert" aria-live="assertive">
+      <div class="alert-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+      </div>
+      <div class="alert-body">
+        <strong id="alertTitle">Upcoming Class Reminder</strong>
+        <p id="alertMessage"></p>
+      </div>
+      <button type="button" class="btn btn-sm btn-ghost" id="dismissAlertBtn" aria-label="Dismiss reminder">Dismiss</button>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left Sidebar: Class Scheduler Form -->
+      <aside class="scheduler-panel" id="schedulerPanel" aria-label="Schedule a Class">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <span class="panel-eyebrow">Schedule Entry</span>
+              <h2 id="formHeading">Add Class</h2>
+              <p class="panel-sub" id="formSubheading">Enter class details to place it on the weekly timetable.</p>
+            </div>
+            <span class="edit-badge hidden" id="editingBadge">Editing</span>
+          </div>
+
+          <form id="classForm" novalidate>
+            <input type="hidden" id="editingClassId" value="" />
+
+            <div class="form-group">
+              <label for="subjectName">Subject Name <span class="req">*</span></label>
+              <input
+                type="text"
+                id="subjectName"
+                name="subjectName"
+                maxlength="60"
+                placeholder="e.g., Data Structures &amp; Algorithms"
+                autocomplete="off"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="dayOfWeek">Day of the Week <span class="req">*</span></label>
+              <select id="dayOfWeek" name="dayOfWeek" required>
+                <option value="Monday">Monday</option>
+                <option value="Tuesday">Tuesday</option>
+                <option value="Wednesday">Wednesday</option>
+                <option value="Thursday">Thursday</option>
+                <option value="Friday">Friday</option>
+                <option value="Saturday">Saturday</option>
+                <option value="Sunday">Sunday</option>
+              </select>
+            </div>
+
+            <div class="time-row">
+              <div class="form-group">
+                <label for="startTime">Start Time <span class="req">*</span></label>
+                <input type="time" id="startTime" name="startTime" value="09:00" required />
+              </div>
+              <div class="form-group">
+                <label for="endTime">End Time <span class="req">*</span></label>
+                <input type="time" id="endTime" name="endTime" value="10:00" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="classNote">Section / Class Note <span class="opt">(Optional)</span></label>
+              <textarea
+                id="classNote"
+                name="classNote"
+                rows="2"
+                maxlength="160"
+                placeholder="Room 204, Lab manual, syllabus note..."
+              ></textarea>
+            </div>
+
+            <div class="form-group">
+              <span class="label-text">Subject Color Tag</span>
+              <div class="color-picker" id="colorPicker" role="radiogroup" aria-label="Subject color tag">
+                <button type="button" class="color-swatch selected" data-color="teal" aria-label="Teal" aria-checked="true" role="radio"></button>
+                <button type="button" class="color-swatch" data-color="amber" aria-label="Amber" aria-checked="false" role="radio"></button>
+                <button type="button" class="color-swatch" data-color="crimson" aria-label="Crimson" aria-checked="false" role="radio"></button>
+                <button type="button" class="color-swatch" data-color="forest" aria-label="Forest" aria-checked="false" role="radio"></button>
+                <button type="button" class="color-swatch" data-color="cobalt" aria-label="Cobalt" aria-checked="false" role="radio"></button><button type="button" class="color-swatch" data-color="lilac" aria-label="lilac" aria-checked="false" role="radio"></button><button type="button" class="color-swatch" data-color="peach" aria-label="peach" aria-checked="false" role="radio"></button><button type="button" class="color-swatch" data-color="rose" aria-label="rose" aria-checked="false" role="radio"></button>
+              </div>
+            </div>
+
+            <!-- Live Validation / Conflict Feedback -->
+            <div id="formFeedback" class="form-feedback hidden" role="status" aria-live="polite"></div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary btn-block" id="submitClassBtn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span id="submitBtnText">Add Class</span>
+              </button>
+              <button type="button" class="btn btn-secondary btn-block hidden" id="cancelEditBtn">
+                Cancel Edit
+              </button>
+            </div>
+          </form>
+
+          <div class="panel-footer-actions">
+            <button type="button" class="btn btn-text" id="loadSampleBtn">Restore Sample Week</button>
+            <button type="button" class="btn btn-text btn-danger-text" id="clearAllBtn">Clear Schedule</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Area: Weekly Timetable -->
+      <section class="timetable-panel" aria-label="Weekly Timetable">
+        <div class="timetable-toolbar">
+          <div class="toolbar-left">
+            <div>
+              <span class="panel-eyebrow">Master Grid</span>
+              <h2>Weekly Timetable</h2>
+            </div>
+            <span class="conflict-shield" title="Overlapping classes on the same day are automatically blocked">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                <path d="m9 12 2 2 4-4"></path>
+              </svg>
+              Conflict Guard Active
+            </span>
+          </div>
+
+          <div class="toolbar-right">
+            <div class="search-box">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="search" id="searchInput" placeholder="Search subject or note..." aria-label="Search classes or notes" />
+            </div>
+
+            <select id="dayFilter" aria-label="Filter by day">
+              <option value="ALL">All Days (Mon–Sun)</option>
+              <option value="TODAY">Today Only</option>
+              <option value="Monday">Monday</option>
+              <option value="Tuesday">Tuesday</option>
+              <option value="Wednesday">Wednesday</option>
+              <option value="Thursday">Thursday</option>
+              <option value="Friday">Friday</option>
+              <option value="Saturday">Saturday</option>
+              <option value="Sunday">Sunday</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Timetable Grid -->
+        <div id="timetableGrid" class="timetable-grid"></div>
+      </section>
+    </main>
+
+    <section class="quick-tools" aria-label="Additional planning tools">
+      <h2 class="quick-tools-title">Quick tools <span>Open only what you need</span></h2>
+      <div class="quick-tools-grid">
+        <details class="tool-accordion"><summary><span>◷ &nbsp; Find a Free Slot</span><small>Smart scheduling</small></summary>
+          <div class="accordion-content"><div class="finder-controls">
+            <label>Day <select id="freeDay"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></label>
+            <label>Duration <select id="freeDuration"><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60" selected>1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option></select></label>
+            <button type="button" class="btn btn-primary" id="findSlotsBtn">Find slots</button>
+          </div><div id="freeSlotResults" class="tool-results" aria-live="polite">Choose a day and duration to find available time slots.</div></div>
+        </details>
+        <details class="tool-accordion"><summary><span>▥ &nbsp; Faculty Analytics</span><small>Weekly workload</small></summary>
+          <div class="accordion-content"><div id="workloadSummary" class="workload-summary"></div><div id="workloadChart" class="workload-chart" aria-label="Faculty weekly workload chart"></div><p class="muted-note">Based on timetable profiles saved in this browser.</p></div>
+        </details>
+        <details class="tool-accordion"><summary><span>⇧ &nbsp; Export &amp; Backup</span><small>Print, calendar and restore</small></summary>
+          <div class="accordion-content"><p class="panel-sub">Take your schedule with you or keep a portable backup.</p><div class="utility-actions">
+            <button type="button" class="btn btn-secondary" id="previewPrintBtn">Print preview</button><button type="button" class="btn btn-secondary" id="downloadCsvBtn">Download CSV</button><button type="button" class="btn btn-primary" id="exportCalendarBtn">Export calendar (.ics)</button><button type="button" class="btn btn-secondary" id="backupBtn">Download backup (.json)</button><label class="btn btn-secondary file-button">Restore backup <input type="file" id="restoreBackupInput" accept="application/json,.json"></label>
+          </div></div>
+        </details>
+        <details class="tool-accordion"><summary><span>▦ &nbsp; Timetable History</span><small>Review a previous date</small></summary>
+          <div class="accordion-content"><div class="history-controls"><label>Date <input type="date" id="reviewDate"></label><button type="button" class="btn btn-secondary" id="reviewDateBtn">Review</button><button type="button" class="btn btn-secondary" id="saveSnapshotBtn">Save snapshot</button><button type="button" class="btn btn-ghost" id="returnLiveBtn">Return to live week</button></div><p id="historyStatus" class="muted-note">Live weekly timetable</p></div>
+        </details>
+        <details class="tool-accordion"><summary><span>▤ &nbsp; Important Files</span><small>Local document storage</small></summary>
+          <div class="accordion-content"><label class="btn btn-secondary file-button">Upload files <input type="file" id="importantFiles" multiple></label><div id="fileList" class="file-list"></div><p class="muted-note">Files stay in this browser on this device.</p></div>
+        </details>
+        <details class="tool-accordion"><summary><span>✎ &nbsp; Personal Notepad</span><small>My pinboard</small></summary>
+          <div class="accordion-content notepad-content">
+            <div class="note-editor"><strong>✧ &nbsp; A little note</strong><div class="tool-group" id="papers"><button type="button" aria-label="Lilac paper" title="Lilac" data-paper="0"></button><button type="button" aria-label="Rose paper" title="Rose" data-paper="1"></button><button type="button" aria-label="Honey paper" title="Honey" data-paper="2"></button><button type="button" aria-label="Mint paper" title="Mint" data-paper="3"></button><button type="button" aria-label="Sky paper" title="Sky" data-paper="4"></button><button type="button" aria-label="Peach paper" title="Peach" data-paper="5"></button></div><input id="noteTitle" type="text" maxlength="80" placeholder="Note title (e.g. Monday preparation)" aria-label="Note title"><select id="noteCategory" aria-label="Note category"><option>General</option><option>To-do</option><option>Meeting</option><option>Study</option><option>Personal</option></select><textarea aria-label="Note body" id="noteBody" rows="5" maxlength="5000" placeholder="Write your note here... Use one line per task if it is a checklist."></textarea><div class="note-actions"><label class="toggle-control"><input type="checkbox" id="notePin"><span>Pin note</span></label><button type="button" class="btn btn-primary" id="saveNoteBtn">Save note</button><button type="button" class="btn btn-secondary" id="clearNoteEditorBtn">Clear</button></div></div>
+            <div class="note-library"><input type="search" id="noteSearch" placeholder="Search your notes..." aria-label="Search notes"><div id="notesList" class="notes-list"></div></div>
+          </div>
+        </details>
+      </div>
+    </section>
+  </div>
+
+  <!-- Section Note Modal -->
+  <div id="noteModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="noteModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="noteModalTitle">Section Note</h3>
+        <button type="button" class="icon-btn" id="closeNoteModalBtn" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <form id="noteModalForm">
+        <p class="modal-subtitle" id="noteModalSubtitle"></p>
+        <div class="form-group">
+          <label for="noteModalTextarea">Custom Note</label>
+          <textarea id="noteModalTextarea" rows="4" maxlength="240" placeholder="Add reminders, room changes, lab preparation, or announcements for this section..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost btn-danger-text" id="clearSectionNoteBtn">Remove Note</button>
+          <div class="modal-actions-right">
+            <button type="button" class="btn btn-secondary" id="cancelNoteModalBtn">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Note</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h3 id="confirmTitle">Confirm Action</h3>
+      </div>
+      <p id="confirmMessage" class="modal-message"></p>
+      <div class="modal-actions modal-actions-end">
+        <button type="button" class="btn btn-secondary" id="confirmCancelBtn">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmProceedBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Area -->
+  <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <dialog id="account" aria-labelledby="accountHeading">
+    <form id="profileForm">
+      <h2 id="accountHeading">My profile</h2>
+      <label>Full name<input id="facultyName" required maxlength="50" autocomplete="name" pattern=".*\S.*"></label>
+      <label>Designation<select id="facultyRole" required><option value="">Choose designation</option><option>Student</option><option>Faculty</option><option>Coordinator</option><option>HOD</option><option>Dean</option><option>Principal</option><option>Administrator</option><option>Other</option></select></label>
+      <label>Phone number<input id="phone" type="tel" autocomplete="tel" required maxlength="22" placeholder="+91 98765 43210"></label>
+      <label>Email address<input id="email" type="email" autocomplete="email" required maxlength="254"></label>
+      <small>Saved in this browser. Anyone using it can reopen the planner.</small>
+      <div class="tool-group"><button class="btn btn-primary">Save profile</button><button type="button" class="btn btn-secondary" id="dismiss">Cancel</button><button type="button" class="btn btn-ghost" id="logout">Log out</button></div>
+    </form>
+  </dialog>
+  <dialog id="away"><h2>Logged out</h2><p>Your planner remains on this device.</p><button class="btn btn-primary" id="resume">Reopen local planner</button></dialog>
+  <script src="script.js"></script>
+</body>
+</html>
